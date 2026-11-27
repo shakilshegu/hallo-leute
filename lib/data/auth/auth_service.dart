@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -67,6 +68,9 @@ class AuthService extends ChangeNotifier {
   Future<SignInOutcome> continueWithGoogle() async {
     if (!_googleReady) {
       await GoogleSignIn.instance.initialize(
+        clientId: defaultTargetPlatform == TargetPlatform.iOS
+            ? BackendConfig.googleIosClientId
+            : null,
         serverClientId: BackendConfig.googleWebClientId,
       );
       _googleReady = true;
