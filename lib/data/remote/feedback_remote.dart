@@ -40,22 +40,17 @@ abstract class FeedbackRemote {
 }
 
 /// Inserts into `public.feedback` (insert-only for learners, see the
-/// 20261121120000_feedback migration). Makes sure the learner has a
-/// session first, so guests who were offline at onboarding can still send.
+/// 20261121120000_feedback migration). Learners are always signed in.
 class SupabaseFeedbackRemote implements FeedbackRemote {
   SupabaseFeedbackRemote(
     SupabaseClient client, {
-    required this.ensureSession,
     @visibleForTesting Future<void> Function(Map<String, Object?> row)? insert,
   }) : _insert = insert ?? ((row) => client.from('feedback').insert(row));
 
-  /// Creates the guest account when there is no session yet.
-  final Future<void> Function() ensureSession;
   final Future<void> Function(Map<String, Object?> row) _insert;
 
   @override
   Future<void> send(FeedbackEntry entry) async {
-    await ensureSession();
     await _insert(
       entry.toRow(
         appVersion: AppInfo.version,

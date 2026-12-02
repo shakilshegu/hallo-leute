@@ -138,27 +138,25 @@ void main() {
     expect(remote.words, hasLength(1));
   });
 
-  test('no session yet: asks for a guest session before uploading', () async {
-    final store = MemoryStore();
-    final remote = FakeRemote()..userId = null;
-    final p = await LearningProgress.load(store, clock: () => now);
-    var asked = 0;
-    final sync = SyncService(
-      progress: p,
-      remote: remote,
-      store: store,
-      ensureSession: () async {
-        asked++;
-        remote.userId = 'guest-1';
-      },
-    );
-    await sync.start();
-    addTearDown(sync.dispose);
-    p.recordAnswer(vocabulary[0], knewIt: true);
-    await sync.flush();
-    expect(asked, 1);
-    expect(remote.answers, hasLength(1));
-  });
+  test(
+    'not signed in yet: keeps changes queued until there is a session',
+    () async {
+      final store = MemoryStore();
+      final remote = FakeRemote()..userId = null;
+      final p = await LearningProgress.load(store, clock: () => now);
+      final sync = SyncService(progress: p, remote: remote, store: store);
+      await sync.start();
+      addTearDown(sync.dispose);
+      p.recordAnswer(vocabulary[0], knewIt: true);
+      await sync.flush();
+      expect(remote.answers, isEmpty);
+      expect(sync.hasPending, isTrue);
+
+      remote.userId = 'learner-1'; // signed in
+      await sync.flush();
+      expect(remote.answers, hasLength(1));
+    },
+  );
 
   test(
     'progress from before sync existed is uploaded on first start',

@@ -23,7 +23,8 @@ class HalloLeuteApp extends StatefulWidget {
   /// Saved progress; a fresh in-memory one is used when null (tests).
   final LearningProgress? progress;
 
-  /// Saved onboarding answers. When present the app opens on Home.
+  /// Saved onboarding answers. When present (and signed in, if there is a
+  /// backend) the app opens on Home.
   final OnboardingData? profile;
 
   /// Accounts and sync; null when no backend is configured.
@@ -101,7 +102,10 @@ class _HalloLeuteAppState extends State<HalloLeuteApp> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = widget.profile;
+    // With a backend, an account is required: anyone not signed in (e.g.
+    // an old guest, or signed out) starts on the landing screen.
+    final auth = widget.auth;
+    final profile = auth == null || auth.isSignedIn ? widget.profile : null;
     return RemindersScope(
       reminders: widget.reminders,
       child: AuthScope(

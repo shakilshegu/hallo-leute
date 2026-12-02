@@ -49,8 +49,8 @@ Future<void> _start() async {
   );
 }
 
-/// Connects to Supabase when configured (see BackendConfig). Every learner
-/// gets an anonymous guest account, and progress syncs in the background.
+/// Connects to Supabase when configured (see BackendConfig). Learners sign
+/// in with email, and progress syncs in the background once they have.
 /// Returns null for offline-only builds.
 Future<AuthService?> _connectBackend(
   KeyValueStore store,
@@ -67,7 +67,6 @@ Future<AuthService?> _connectBackend(
     progress: progress,
     remote: SupabaseProgressRemote(client),
     store: store,
-    ensureSession: () => auth.ensureGuest(),
   );
   auth = AuthService(client: client, progress: progress, sync: sync);
   unawaited(sync.start());

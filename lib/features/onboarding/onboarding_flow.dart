@@ -6,10 +6,12 @@ import '../../shared/widgets/app_background.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text.dart';
+import '../../data/auth/auth_service.dart';
 import '../../data/progress.dart';
 import '../../services/reminders.dart';
 import '../home/home_content.dart';
 import '../home/home_screen.dart';
+import '../profile/account_card.dart';
 import 'onboarding_data.dart';
 import 'steps/daily_goal_step.dart';
 import 'steps/goal_step.dart';
@@ -127,14 +129,23 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     }
   }
 
-  void _finish() {
+  Future<void> _finish() async {
     final onFinished = widget.onFinished;
     if (onFinished != null) {
       onFinished(_data);
       return;
     }
-    // Remember the learner so the next launch opens straight on Home.
-    ProgressScope.of(context).saveProfile(_data);
+    // An account is required: create it (or sign in) with an email code.
+    // Closing the sheet keeps the learner on the last step.
+    final auth = AuthScope.maybeOf(context);
+    if (auth != null && !auth.isSignedIn) {
+      if (!await showEmailSignIn(context, auth, newAccount: true)) return;
+      if (!mounted) return;
+    }
+    // Remember the learner so the next launch opens straight on Home. The
+    // answers just given win over a profile the account already had.
+    await ProgressScope.of(context).saveProfile(_data);
+    if (!mounted) return;
     Navigator.of(context)
         .pushAndRemoveUntil(HomeScreen.route(_data), (_) => false);
   }

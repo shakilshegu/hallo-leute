@@ -19,12 +19,11 @@ void main() {
     });
   });
 
-  test('ensures a session before inserting', () async {
+  test('inserts the feedback row', () async {
     final calls = <String>[];
     Map<String, Object?>? inserted;
     final remote = SupabaseFeedbackRemote(
       SupabaseClient('http://localhost:1', 'test-key'),
-      ensureSession: () async => calls.add('ensureSession'),
       insert: (row) async {
         calls.add('insert');
         inserted = row;
@@ -33,7 +32,7 @@ void main() {
 
     await remote.send(const FeedbackEntry(rating: 2, improve: 'More audio'));
 
-    expect(calls, ['ensureSession', 'insert']);
+    expect(calls, ['insert']);
     expect(inserted?['rating'], 2);
     expect(inserted?['improve'], 'More audio');
     expect(inserted?['likes'], isNull);

@@ -164,12 +164,7 @@ class ProfileTab extends StatelessWidget {
               const SizedBox(height: 16),
             ],
             if (auth != null) ...[
-              FeedbackCard(
-                remote: SupabaseFeedbackRemote(
-                  auth.client,
-                  ensureSession: auth.ensureGuest,
-                ),
-              ),
+              FeedbackCard(remote: SupabaseFeedbackRemote(auth.client)),
               const SizedBox(height: 16),
             ],
             _InfoCard(

@@ -64,7 +64,7 @@ class _LandingScreenState extends State<LandingScreen>
     final auth = AuthScope.maybeOf(context);
     if (auth == null) return _comingSoon('Sign in');
     final navigator = Navigator.of(context);
-    if (!await showSignInSheet(context, auth)) return;
+    if (!await showEmailSignIn(context, auth)) return;
     final profile = await auth.progress.loadProfile();
     if (profile != null) {
       navigator.pushAndRemoveUntil(HomeScreen.route(profile), (_) => false);

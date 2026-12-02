@@ -1,6 +1,6 @@
 # Privacy Policy – Hallo Leute
 
-**Effective date:** 17 November 2026
+**Effective date:** 2 December 2026
 
 Hallo Leute ("the app", "we") helps you learn German vocabulary. This policy
 explains what information the app collects, why, and the choices you have.
@@ -13,12 +13,8 @@ across other apps.
 
 **Your account**
 
-- When you first open the app, it creates an anonymous **guest account** (a
-  random ID) so your progress can be saved. No name or email is needed for
-  this.
-- If you choose **Save your progress**, we also store the **email address** you
-  enter, or the email address and name from your **Google account** if you use
-  Google sign-in.
+- To use the app you create an account with your **email address**. We send a
+  6-digit code to that address to sign you in; there is no password.
 
 **What you tell us during setup**
 
@@ -49,14 +45,12 @@ data, or any advertising ID.
   connections (HTTPS).
 - Each account can only access its own data. Our small team can see learner
   data in order to run and improve the app.
-- If you use **Google sign-in**, Google confirms your identity to us. Sign-in
-  codes are sent by our email provider, **Resend**.
+- Sign-in codes are sent by our email provider, **Resend**.
 - We **never sell** your data and never share it with advertisers.
 
 ## How long we keep it
 
 - We keep your data while your account exists.
-- Guest accounts that are not used for 12 months may be deleted.
 
 ## Deleting your data
 
@@ -64,8 +58,8 @@ data, or any advertising ID.
   account and all your learning data from our servers and your phone.
 - **Without the app:** email **support@halloleute.app** from your account's email
   address and we will delete it within 30 days.
-- Uninstalling the app removes the copy on your phone. A guest account's data
-  stays on our servers until it is deleted as described above.
+- Uninstalling the app removes the copy on your phone. Your account's data
+  stays on our servers until you delete it as described above.
 
 ## Children
 

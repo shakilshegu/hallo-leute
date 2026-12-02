@@ -20,7 +20,6 @@ class SyncService {
     required this.remote,
     required this.store,
     this.debounce = const Duration(seconds: 3),
-    this.ensureSession,
   });
 
   static const pendingKey = 'sync.pending.v1';
@@ -30,9 +29,6 @@ class SyncService {
   final ProgressRemote remote;
   final KeyValueStore store;
   final Duration debounce;
-
-  /// Creates the anonymous guest session if there isn't one yet.
-  final Future<void> Function()? ensureSession;
 
   // What needs uploading, tagged with when it last changed (a counter), so
   // a change that lands *during* an upload is never marked as sent.
@@ -127,8 +123,7 @@ class SyncService {
   Future<void> _doFlush() async {
     if (!hasPending) return;
     try {
-      if (remote.userId == null) await ensureSession?.call();
-      if (remote.userId == null) return; // still offline / not configured
+      if (remote.userId == null) return; // not signed in yet
 
       // Snapshot what we're sending, with each item's change counter.
       final wordSeqs = Map<String, int>.of(_words);
@@ -169,8 +164,7 @@ class SyncService {
     }
   }
 
-  /// After signing in to an existing account (new phone, or a guest who
-  /// already had an account): pull the server copy, merge it with what's on
+  /// After signing in (new phone, new account, or signing back in): pull the server copy, merge it with what's on
   /// this phone, then upload the merged result.
   Future<OnboardingData?> mergeFromServer() async {
     final snapshot = await remote.fetchAll();

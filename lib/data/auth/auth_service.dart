@@ -1,30 +1,24 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../features/onboarding/onboarding_data.dart';
 import '../progress.dart';
-import '../remote/backend_config.dart';
 import '../sync/sync_service.dart';
 
 /// What happened after a sign-in step.
 enum SignInOutcome {
-  /// The guest account now has a login; same user, nothing moved.
+  /// An old guest account (from before sign-in was required) now has an
+  /// email; same user, nothing moved.
   linked,
 
-  /// Signed in to an account that already existed; this phone's progress
-  /// was merged into it.
+  /// Signed in to a new or existing account; this phone's progress was
+  /// merged into it.
   switchedAccount,
-
-  /// The user closed the Google sheet.
-  cancelled,
 }
 
-/// Accounts: every learner starts as an anonymous guest (tracked from day
-/// one) and can later attach Google or email to the same account.
+/// Accounts: email only. Every learner signs in with a 6-digit email code
+/// (new accounts right after onboarding). There are no guest accounts.
 class AuthService extends ChangeNotifier {
   AuthService({
     required this.client,
@@ -39,86 +33,26 @@ class AuthService extends ChangeNotifier {
   final SyncService sync;
   late final StreamSubscription<AuthState> _sub;
 
-  bool _googleReady = false;
-
-  /// Email waiting for its 6-digit code, and whether it links the guest
-  /// (email change) or signs in to an existing account.
+  /// Email waiting for its 6-digit code, and whether it links an old guest
+  /// account (email change) or signs in.
   String? _pendingEmail;
   bool _pendingIsLink = true;
 
   User? get user => client.auth.currentUser;
   bool get hasSession => user != null;
-  bool get isGuest => user?.isAnonymous ?? true;
+
+  /// Signed in with an email. Old anonymous guest sessions don't count:
+  /// they are asked to sign in like everyone else.
+  bool get isSignedIn => user != null && !user!.isAnonymous;
   String? get email => user?.email;
-  bool get canUseGoogle => BackendConfig.googleConfigured;
-
-  /// Creates the anonymous guest account if there is no session yet.
-  /// Needs a connection; quietly retried by sync later when offline.
-  Future<void> ensureGuest() async {
-    if (hasSession) return;
-    try {
-      await client.auth.signInAnonymously();
-    } catch (e) {
-      debugPrint('Guest sign-in postponed: $e');
-    }
-  }
-
-  // ───────────────────────────── Google ─────────────────────────────
-
-  Future<SignInOutcome> continueWithGoogle() async {
-    if (!_googleReady) {
-      await GoogleSignIn.instance.initialize(
-        clientId: defaultTargetPlatform == TargetPlatform.iOS
-            ? BackendConfig.googleIosClientId
-            : null,
-        serverClientId: BackendConfig.googleWebClientId,
-      );
-      _googleReady = true;
-    }
-    final GoogleSignInAccount account;
-    try {
-      account = await GoogleSignIn.instance.authenticate();
-    } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) {
-        return SignInOutcome.cancelled;
-      }
-      rethrow;
-    }
-    final idToken = account.authentication.idToken;
-    if (idToken == null) throw const AuthException('Google gave no ID token');
-
-    // A guest links Google to the same account. With no session (signed
-    // out, signing in from the landing screen) sign straight in: creating
-    // a guest first would leave an empty account behind.
-    if (hasSession && isGuest) {
-      try {
-        // Same user id keeps everything the guest has learned.
-        await client.auth.linkIdentityWithIdToken(
-          provider: OAuthProvider.google,
-          idToken: idToken,
-        );
-        await client.auth.refreshSession();
-        return SignInOutcome.linked;
-      } on AuthException catch (e) {
-        if (e.code != ErrorCode.identityAlreadyExists.code) rethrow;
-        // This Google account already has progress: sign in to it below.
-      }
-    }
-    await client.auth.signInWithIdToken(
-      provider: OAuthProvider.google,
-      idToken: idToken,
-    );
-    await _afterAccountSwitch();
-    return SignInOutcome.switchedAccount;
-  }
 
   // ───────────────────────────── Email code ─────────────────────────────
 
   /// Sends a 6-digit code to [email].
   Future<void> sendEmailCode(String email) async {
     final address = email.trim().toLowerCase();
-    // Same as Google: link a guest, otherwise sign straight in.
-    if (hasSession && isGuest) {
+    // An old guest account keeps its progress: attach the email to it.
+    if (hasSession && !isSignedIn) {
       try {
         // Attach the email to the guest account (same user id).
         await client.auth.updateUser(UserAttributes(email: address));
@@ -165,7 +99,6 @@ class AuthService extends ChangeNotifier {
   Future<void> signOut() async {
     await sync.flush();
     await client.auth.signOut();
-    if (_googleReady) await GoogleSignIn.instance.signOut();
     await _wipeLocal();
   }
 
@@ -173,7 +106,6 @@ class AuthService extends ChangeNotifier {
   Future<void> deleteAccount() async {
     await client.rpc<void>('delete_my_account');
     await client.auth.signOut();
-    if (_googleReady) await GoogleSignIn.instance.signOut();
     await _wipeLocal();
   }
 
@@ -182,12 +114,6 @@ class AuthService extends ChangeNotifier {
     await progress.reset();
     await progress.store?.remove(LearningProgress.profileKey);
     notifyListeners();
-  }
-
-  /// Saves onboarding answers and makes sure the guest account exists.
-  Future<void> onboarded(OnboardingData profile) async {
-    await ensureGuest();
-    await progress.saveProfile(profile);
   }
 
   @override
