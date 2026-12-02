@@ -16,9 +16,13 @@ import '../share/share_progress.dart';
 import '../../theme/app_text.dart';
 import 'widgets/flashcard.dart';
 
-/// Flashcard session: flip to reveal, then "Got it" (swipe right) or
-/// "Again" (swipe left). "Again" cards come back later in the session.
-class LessonScreen extends StatefulWidget {
+part 'reels_lesson.dart';
+
+/// A study session. New-word lessons are vertical reels (see
+/// reels_lesson.dart). Reviews are a card stack: flip to reveal, then
+/// "Got it" (swipe right) or "Again" (swipe left). "Again" cards come back
+/// later in the session.
+class LessonScreen extends StatelessWidget {
   const LessonScreen({super.key, required this.words, this.review = false});
 
   final List<GermanWord> words;
@@ -51,10 +55,23 @@ class LessonScreen extends StatefulWidget {
   }
 
   @override
-  State<LessonScreen> createState() => _LessonScreenState();
+  Widget build(BuildContext context) => review
+      ? _CardLesson(words: words, review: true)
+      : _ReelsLesson(words: words);
 }
 
-class _LessonScreenState extends State<LessonScreen>
+/// Review session: the swipeable card stack.
+class _CardLesson extends StatefulWidget {
+  const _CardLesson({required this.words, required this.review});
+
+  final List<GermanWord> words;
+  final bool review;
+
+  @override
+  State<_CardLesson> createState() => _LessonScreenState();
+}
+
+class _LessonScreenState extends State<_CardLesson>
     with TickerProviderStateMixin, WidgetsBindingObserver, StudyTimer {
   late final List<GermanWord> _queue = [...widget.words];
   final _missed = <GermanWord>{};

@@ -24,7 +24,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('flip, answer, repeat missed cards, then summary', (
+  testWidgets('review cards: flip, answer, repeat missed, then summary', (
     tester,
   ) async {
     tallScreen(tester);
@@ -35,7 +35,7 @@ void main() {
         progress: progress,
         child: MaterialApp(
           theme: AppTheme.dark,
-          home: LessonScreen(words: words),
+          home: LessonScreen(words: words, review: true),
         ),
       ),
     );
@@ -100,10 +100,7 @@ void main() {
     expect(find.text('0/5'), findsOneWidget);
 
     for (var i = 0; i < 5; i++) {
-      await tester.drag(
-        find.byKey(const ValueKey('flashcard')),
-        const Offset(300, 0),
-      );
+      await tester.tap(find.text('Got it'));
       await settle(tester);
     }
     expect(find.text('Super gemacht!'), findsOneWidget);
