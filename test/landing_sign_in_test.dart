@@ -109,6 +109,37 @@ Future<void> _continue(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 900));
 }
 
+/// From the landing screen through every onboarding step to "Start
+/// learning", which opens the "Create your account" sheet.
+Future<void> _onboardAs(
+  WidgetTester tester,
+  _FakeAuth auth,
+  String name,
+) async {
+  await _startApp(tester, auth);
+  await tester.tap(find.text("Los geht's"));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 900));
+
+  await tester.enterText(find.byType(TextField), name);
+  await tester.pump();
+  await _continue(tester);
+  await tester.tap(find.text('Work'));
+  await tester.pump();
+  await _continue(tester);
+  await tester.tap(find.text('A few words'));
+  await tester.pump();
+  await _continue(tester); // level
+  await _continue(tester); // daily goal
+  await tester.tap(find.text('Off'));
+  await tester.pump();
+  await _continue(tester); // pop-ups (off: no permission prompt)
+  await tester.pump(const Duration(milliseconds: 2400));
+
+  await tester.tap(find.text('Start learning'));
+  await _frames(tester);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(Vocabulary.load);
@@ -167,34 +198,53 @@ void main() {
     tester,
   ) async {
     final auth = _FakeAuth(LearningProgress(store: MemoryStore()));
-    await _startApp(tester, auth);
-    await tester.tap(find.text("Los geht's"));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 900));
-
-    await tester.enterText(find.byType(TextField), 'Mia');
-    await tester.pump();
-    await _continue(tester);
-    await tester.tap(find.text('Work'));
-    await tester.pump();
-    await _continue(tester);
-    await tester.tap(find.text('A few words'));
-    await tester.pump();
-    await _continue(tester); // level
-    await _continue(tester); // daily goal
-    await tester.tap(find.text('Off'));
-    await tester.pump();
-    await _continue(tester); // pop-ups (off: no permission prompt)
-    await tester.pump(const Duration(milliseconds: 2400));
-
-    await tester.tap(find.text('Start learning'));
-    await _frames(tester);
+    await _onboardAs(tester, auth, 'Mia');
     expect(find.text('Create your account'), findsOneWidget);
     expect(find.byType(HomeScreen), findsNothing);
 
     await _enterEmailAndCode(tester);
     expect(auth.signedIn, isTrue);
     expect(find.byType(HomeScreen), findsOneWidget);
+    final home = tester.widget<HomeScreen>(find.byType(HomeScreen));
+    expect(home.profile.name, 'Mia');
+    expect((await auth.progress.loadProfile())?.name, 'Mia');
+  });
+
+  testWidgets('an email that already has an account asks which profile '
+      'to keep: keep the saved one', (tester) async {
+    final auth = _FakeAuth(
+      LearningProgress(store: MemoryStore()),
+      serverProfile: {'name': 'Anoop', 'dailyGoal': 'regular'},
+    );
+    await _onboardAs(tester, auth, 'Mia');
+    await _enterEmailAndCode(tester);
+
+    expect(auth.signedIn, isTrue);
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(
+      find.textContaining('already has an account as Anoop'),
+      findsOneWidget,
+    );
+    expect(find.byType(HomeScreen), findsNothing);
+
+    await tester.tap(find.text('Continue as Anoop'));
+    await _frames(tester);
+    final home = tester.widget<HomeScreen>(find.byType(HomeScreen));
+    expect(home.profile.name, 'Anoop');
+    expect((await auth.progress.loadProfile())?.name, 'Anoop');
+  });
+
+  testWidgets('an email that already has an account asks which profile '
+      'to keep: use the new answers', (tester) async {
+    final auth = _FakeAuth(
+      LearningProgress(store: MemoryStore()),
+      serverProfile: {'name': 'Anoop', 'dailyGoal': 'regular'},
+    );
+    await _onboardAs(tester, auth, 'Mia');
+    await _enterEmailAndCode(tester);
+
+    await tester.tap(find.text('Update to Mia'));
+    await _frames(tester);
     final home = tester.widget<HomeScreen>(find.byType(HomeScreen));
     expect(home.profile.name, 'Mia');
     expect((await auth.progress.loadProfile())?.name, 'Mia');

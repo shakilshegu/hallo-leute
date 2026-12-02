@@ -135,19 +135,77 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       onFinished(_data);
       return;
     }
+    final progress = ProgressScope.of(context);
+    final navigator = Navigator.of(context);
+
     // An account is required: create it (or sign in) with an email code.
     // Closing the sheet keeps the learner on the last step.
     final auth = AuthScope.maybeOf(context);
     if (auth != null && !auth.isSignedIn) {
       if (!await showEmailSignIn(context, auth, newAccount: true)) return;
       if (!mounted) return;
+      // The email already had an account: signing in loaded its profile.
+      // Let the learner choose: keep it, or replace it with the answers
+      // just given. Learned words are kept either way.
+      final existing = await progress.loadProfile();
+      if (existing != null && mounted) {
+        final keep = await _askKeepExisting(existing);
+        if (keep) {
+          progress.useProfile(existing);
+          navigator.pushAndRemoveUntil(
+            HomeScreen.route(existing),
+            (_) => false,
+          );
+          return;
+        }
+      }
     }
-    // Remember the learner so the next launch opens straight on Home. The
-    // answers just given win over a profile the account already had.
-    await ProgressScope.of(context).saveProfile(_data);
+    // Remember the learner so the next launch opens straight on Home.
+    await progress.saveProfile(_data);
     if (!mounted) return;
-    Navigator.of(context)
-        .pushAndRemoveUntil(HomeScreen.route(_data), (_) => false);
+    navigator.pushAndRemoveUntil(HomeScreen.route(_data), (_) => false);
+  }
+
+  /// "Welcome back!": the email already has an account with a saved
+  /// profile. True keeps it, false uses the answers just given.
+  Future<bool> _askKeepExisting(OnboardingData existing) async {
+    final saved = existing.name.trim().isEmpty
+        ? 'your saved name'
+        : existing.name.trim();
+    final fresh = _data.name.trim();
+    final keep = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.navy800,
+        title: Text(
+          'Welcome back!',
+          style: AppText.display(22, color: AppColors.cream),
+        ),
+        content: Text(
+          'This email already has an account as $saved. Your learned '
+          'words are saved. Which name and settings do you want to use?',
+          style: AppText.body(15, color: AppColors.creamMuted, height: 1.4),
+        ),
+        actionsOverflowDirection: VerticalDirection.down,
+        actionsOverflowButtonSpacing: 4,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            style: TextButton.styleFrom(foregroundColor: AppColors.creamMuted),
+            child: Text(
+              fresh.isEmpty ? 'Use my new answers' : 'Update to $fresh',
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.mustard),
+            child: Text('Continue as $saved'),
+          ),
+        ],
+      ),
+    );
+    return keep ?? true;
   }
 
   @override
