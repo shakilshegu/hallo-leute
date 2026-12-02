@@ -91,7 +91,18 @@ void main() {
     await tester.tap(find.text('Categories'));
     await settle(tester);
     expect(find.text('FOR YOUR JOB'), findsOneWidget);
+    expect(find.text('VERBS'), findsOneWidget);
+    expect(find.text('Reflexive Verben'), findsOneWidget);
+    expect(find.text('Verben mit Präposition'), findsOneWidget);
+    expect(find.text('Grundlagen').hitTestable(), findsNothing); // below
+    await tester.drag(find.text('Pflege'), const Offset(0, -500));
+    await settle(tester);
     expect(find.text('Grundlagen').hitTestable(), findsOneWidget);
+    await tester.drag(
+      find.text('Grundlagen').hitTestable(),
+      const Offset(0, 500),
+    );
+    await settle(tester);
     await tester.tap(find.text('Pflege').hitTestable());
     await settle(tester);
     expect(find.text('CAREER PACK'), findsOneWidget);

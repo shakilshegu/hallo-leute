@@ -83,7 +83,11 @@ class _PracticeTabState extends State<PracticeTab> {
                   for (final t in [...Topic.packs, ...Topic.general])
                     _Chip(
                       label: t.english,
-                      icon: t.isPack ? Icons.work_outline_rounded : null,
+                      icon: t.isVerbPack
+                          ? t.icon
+                          : t.isPack
+                          ? Icons.work_outline_rounded
+                          : null,
                       selected: _topic == t,
                       onTap: () => setState(() => _topic = t),
                     ),

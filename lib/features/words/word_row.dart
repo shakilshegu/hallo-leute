@@ -68,6 +68,18 @@ class WordRow extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (word.usage.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              word.usage,
+                              style: AppText.body(
+                                13,
+                                weight: FontWeight.w800,
+                                color: AppColors.mustard,
+                              ),
+                            ),
+                          ),
                         const SizedBox(height: 2),
                         Text(
                           word.meaning,

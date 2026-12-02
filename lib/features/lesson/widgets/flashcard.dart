@@ -105,6 +105,10 @@ class _Front extends StatelessWidget {
               style: AppText.display(46, color: AppColors.cream, height: 1.1),
             ),
           ),
+          if (word.usage.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            UsageChip(usage: word.usage),
+          ],
           const SizedBox(height: 20),
           SpeakButton(
             text: [
@@ -188,90 +192,116 @@ class _Back extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    word.meaning,
-                    style: AppText.body(
-                      20,
-                      weight: FontWeight.w800,
-                      color: AppColors.navy700,
-                      height: 1.25,
-                    ),
-                  ),
-                  if (word.plural.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text.rich(
-                      TextSpan(
-                        text: 'Plural  ',
-                        style: AppText.body(
-                          13,
-                          weight: FontWeight.w800,
-                          color: AppColors.navy700,
-                        ),
+            // Long words, examples or large text: the back scrolls; with
+            // room to spare the example stays at the bottom.
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TextSpan(
-                            text: 'die ${word.plural}',
+                          Text(
+                            word.meaning,
                             style: AppText.body(
-                              15,
-                              weight: FontWeight.w700,
-                              color: AppColors.navy,
+                              20,
+                              weight: FontWeight.w800,
+                              color: AppColors.navy700,
+                              height: 1.25,
                             ),
                           ),
+                          if (word.usage.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            UsageChip(usage: word.usage, onLight: true),
+                          ],
+                          if (word.plural.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            Text.rich(
+                              TextSpan(
+                                text: 'Plural  ',
+                                style: AppText.body(
+                                  13,
+                                  weight: FontWeight.w800,
+                                  color: AppColors.navy700,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: 'die ${word.plural}',
+                                    style: AppText.body(
+                                      15,
+                                      weight: FontWeight.w700,
+                                      color: AppColors.navy,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (word.hasExample)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              decoration: BoxDecoration(
-                color: AppColors.navy.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(18),
-                border: const Border(
-                  left: BorderSide(color: AppColors.mustardDeep, width: 3),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          word.example,
-                          style: AppText.body(
-                            16,
-                            weight: FontWeight.w800,
-                            color: AppColors.navy,
-                            height: 1.3,
+                      if (word.hasExample) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                          decoration: BoxDecoration(
+                            color: AppColors.navy.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(18),
+                            border: const Border(
+                              left: BorderSide(
+                                color: AppColors.mustardDeep,
+                                width: 3,
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          word.exampleMeaning,
-                          style: AppText.body(
-                            14,
-                            color: AppColors.navy700,
-                            height: 1.3,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      word.example,
+                                      style: AppText.body(
+                                        16,
+                                        weight: FontWeight.w800,
+                                        color: AppColors.navy,
+                                        height: 1.3,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      word.exampleMeaning,
+                                      style: AppText.body(
+                                        14,
+                                        color: AppColors.navy700,
+                                        height: 1.3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SpeakButton(
+                                text: word.example,
+                                size: 36,
+                                onLight: true,
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  SpeakButton(text: word.example, size: 36, onLight: true),
-                ],
+                ),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -299,6 +329,37 @@ class _PosChip extends StatelessWidget {
           weight: FontWeight.w700,
           color: AppColors.creamMuted,
           letterSpacing: 0.3,
+        ),
+      ),
+    );
+  }
+}
+
+/// The grammar a verb needs: "sich (Akk)", "auf + Akk",
+/// "sich (Akk) · auf + Akk".
+class UsageChip extends StatelessWidget {
+  const UsageChip({super.key, required this.usage, this.onLight = false});
+
+  final String usage;
+  final bool onLight;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = onLight ? AppColors.mustardDeep : AppColors.mustard;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: onLight ? 0.12 : 0.14),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Text(
+        usage,
+        style: AppText.body(
+          14,
+          weight: FontWeight.w800,
+          color: onLight ? AppColors.navy : AppColors.mustard,
+          letterSpacing: 0.2,
         ),
       ),
     );

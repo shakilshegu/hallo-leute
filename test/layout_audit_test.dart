@@ -115,6 +115,31 @@ void main() {
         await settle(tester, 900);
       });
 
+      testWidgets('verb flashcards with usage fit: $label', (tester) async {
+        setView(tester);
+        final p = LearningProgress();
+        final verbs = [...Topic.prepVerbs.words, ...Topic.reflexive.words];
+        verbs.sort(
+          (a, b) => (b.word.length + b.usage.length + b.example.length)
+              .compareTo(a.word.length + a.usage.length + a.example.length),
+        );
+        await tester.pumpWidget(
+          wrap(LessonScreen(words: verbs.take(1).toList()), p, scale),
+        );
+        await settle(tester, 600);
+        await tester.tap(find.byKey(const ValueKey('flashcard')));
+        await settle(tester, 600);
+      });
+
+      testWidgets('verb pack pages fit: $label', (tester) async {
+        setView(tester);
+        final p = seasoned();
+        for (final t in Topic.verbPacks) {
+          await tester.pumpWidget(wrap(TopicScreen(topic: t), p, scale));
+          await settle(tester, 900);
+        }
+      });
+
       testWidgets('flashcards front, back and summary fit: $label', (
         tester,
       ) async {

@@ -151,7 +151,9 @@ class _TopicScreenState extends State<TopicScreen> {
                                   children: [
                                     if (t.isPack)
                                       Text(
-                                        'CAREER PACK',
+                                        t.isVerbPack
+                                            ? 'VERB PACK'
+                                            : 'CAREER PACK',
                                         style: AppText.body(
                                           11.5,
                                           weight: FontWeight.w800,

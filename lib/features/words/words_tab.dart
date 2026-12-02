@@ -191,7 +191,7 @@ class _WordsTabState extends State<WordsTab> {
   }
 }
 
-/// Career packs plus every topic, each with its progress.
+/// Career packs, verb packs and every topic, each with its progress.
 class _Categories extends StatelessWidget {
   const _Categories({super.key, required this.onOpen});
 
@@ -206,7 +206,18 @@ class _Categories extends StatelessWidget {
       children: [
         const SectionLabel('For your job'),
         const SizedBox(height: 12),
-        for (final t in Topic.packs) ...[
+        for (final t in Topic.jobPacks) ...[
+          PackCard(
+            topic: t,
+            learned: progress.learnedIn(t),
+            onTap: () => onOpen(t),
+          ),
+          const SizedBox(height: 10),
+        ],
+        const SizedBox(height: 18),
+        const SectionLabel('Verbs'),
+        const SizedBox(height: 12),
+        for (final t in Topic.verbPacks) ...[
           PackCard(
             topic: t,
             learned: progress.learnedIn(t),
